@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareLog — Set your password</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, system-ui, sans-serif; display: flex;
+         justify-content: center; align-items: center; min-height: 100vh;
+         margin: 0; background: #f4f7f6; }
+  @media (prefers-color-scheme: dark) { body { background: #121615; color: #e8eae9; } }
+  .card { max-width: 24rem; width: 100%; padding: 2rem; box-sizing: border-box; }
+  .mark { width: 64px; height: 64px; border-radius: 16px; background: #2A9D8F;
+          display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .mark svg { width: 34px; height: 34px; fill: #fff; }
+  h1 { font-size: 1.25rem; text-align: center; margin: 0 0 .25rem; }
+  p.sub { text-align: center; margin: 0 0 1.5rem; font-size: .9rem; opacity: .75; }
+  label { display: block; font-size: .85rem; margin: .75rem 0 .25rem; }
+  input { width: 100%; padding: .65rem .75rem; font-size: 1rem; border-radius: 8px;
+          border: 1px solid #9aa5a2; background: transparent; color: inherit;
+          box-sizing: border-box; }
+  button { width: 100%; margin-top: 1.25rem; padding: .75rem; font-size: 1rem;
+           border: 0; border-radius: 999px; background: #2A9D8F; color: #fff;
+           cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .msg { margin-top: 1rem; font-size: .9rem; text-align: center; }
+  .err { color: #c62828; }
+  .ok  { color: #2e7d32; }
+  @media (prefers-color-scheme: dark) { .err { color:#ef9a9a } .ok { color:#a5d6a7 } }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.8-10-9.3C.4 8.6 2.4 5 6 5c2 0 3.4 1 4.5 2.5h3C14.6 6 16 5 18 5c3.6 0 5.6 3.6 4 6.7C19.5 16.2 12 21 12 21z"/></svg></div>
+  <h1>Set your password · Ορίστε τον κωδικό σας</h1>
+  <p class="sub">CareLog</p>
+  <form id="f">
+    <label for="p1">New password · Νέος κωδικός</label>
+    <input id="p1" type="password" minlength="8" required autocomplete="new-password">
+    <label for="p2">Repeat · Επανάληψη</label>
+    <input id="p2" type="password" minlength="8" required autocomplete="new-password">
+    <button id="b" type="submit">Save · Αποθήκευση</button>
+  </form>
+  <div id="m" class="msg"></div>
+</div>
+<script>
+  const SUPABASE_URL = 'https://tqrtbhcupqumrgrjugwa.supabase.co';
+  const ANON_KEY = 'sb_publishable_aAqEjTwQ5lbxRqHeupl27g_dWp3lXvX';
+  const params = new URLSearchParams(location.hash.slice(1));
+  const token = params.get('access_token');
+  const m = document.getElementById('m');
+  if (!token) {
+    document.getElementById('f').style.display = 'none';
+    m.textContent = 'This link is invalid or has expired. Ask your administrator for a new invitation. · Ο σύνδεσμος δεν ισχύει ή έχει λήξει. Ζητήστε νέα πρόσκληση.';
+    m.className = 'msg err';
+  }
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = document.getElementById('p1').value;
+    const p2 = document.getElementById('p2').value;
+    if (p1 !== p2) {
+      m.textContent = 'Passwords do not match. · Οι κωδικοί δεν ταιριάζουν.';
+      m.className = 'msg err';
+      return;
+    }
+    document.getElementById('b').disabled = true;
+    const res = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      method: 'PUT',
+      headers: {
+        'apikey': ANON_KEY,
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ password: p1 }),
+    });
+    if (res.ok) {
+      document.getElementById('f').style.display = 'none';
+      m.textContent = 'Done! Open the CareLog app and sign in with your email and this password. · Έτοιμο! Ανοίξτε την εφαρμογή CareLog και συνδεθείτε με το email σας και αυτόν τον κωδικό.';
+      m.className = 'msg ok';
+    } else {
+      const err = await res.json().catch(() => ({}));
+      m.textContent = (err.msg || err.message || 'Something went wrong.') + ' · Κάτι πήγε στραβά.';
+      m.className = 'msg err';
+      document.getElementById('b').disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
